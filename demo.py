@@ -39,10 +39,26 @@ data = torch.tensor([word2idx[w] for w in text.split()],dtype=torch.long)
 print(data)
 print(len(data))
 
+'''
+data = tensor([14,  6,  8, 41, 31, 30, 20,  2,  7, 18, 39, 30, 12, 36,  7, 40, 30, 20,
+         0,  9, 16, 41, 15, 30, 34,  7, 35, 25, 37, 30, 20, 21,  7, 13, 10, 30,
+        27, 29, 38, 19,  5, 32,  2, 30, 22,  7, 12, 26,  3, 30,  1, 24, 11,  5,
+        17, 30,  4, 33, 20, 28, 23, 30])
+
+hello = 6 - [32 values]
+friends = 12 -32 dimensional vector [0.45.,0.76,0.004......]
+'''
+
 block_size = 6 # context length
 embedding_dim = 32
 n_heads = 2
 n_layers = 2
 lr = 1e-3 
 epochs = 1500  
+
+def get_batch(batch_size = 16):
+    ix = torch.randint(len(data) - block_size, (batch_size,))
+    x = torch.stack([data[i:i+block_size] for i in ix])
+    y = torch.stack([data[i+1:i+block_size+1] for i in ix])
+    return x,y
 
