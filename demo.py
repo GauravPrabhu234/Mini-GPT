@@ -62,3 +62,16 @@ def get_batch(batch_size = 16):
     y = torch.stack([data[i+1:i+block_size+1] for i in ix])
     return x,y
 
+class TinyGPT(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.token_embedding = nn.Embedding(vocab_size , embedding_dim)
+
+        self.position_embedding = nn.Embedding(block_size,embedding_dim)
+        self.blocks = nn.Sequential(*[Block(embedding_dim , block_size , n_heads) for _ in range(n_layers)])
+
+        self.ln_f =nn.LayerNorm(embedding_dim)
+        self.head = nn.Linear(embedding_dim , vocab_size)
+
+        
+        
