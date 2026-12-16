@@ -34,6 +34,9 @@ print(vocab_size)
 word2idx = {w: i for i,w in enumerate(words)}
 # print(word2idx)
 
+idx2word = {i: w for w, i in word2idx.items()} 
+print("idx2word : ", idx2word) 
+
 # GPT USES BPE (byte pair encoding : converts the token into numbers as tokens and predicts next words)
 data = torch.tensor([word2idx[w] for w in text.split()],dtype=torch.long)
 print(data)
@@ -73,5 +76,44 @@ class TinyGPT(nn.Module):
         self.ln_f =nn.LayerNorm(embedding_dim)
         self.head = nn.Linear(embedding_dim , vocab_size)
 
-        
-        
+    def forward(self , idx , targets=None):
+        B , T = idx.shape
+        tok_emb = self.token_embedding(idx)
+
+        pos_emb = self.position_embedding(torch.arange(T,device = idx.device))
+        x = tok_emb + pos_emb
+        x = self.blocks(x)
+        x = self.ln_f(x)
+        logits = self.head(x)
+        loss = None
+        if targets is not None:
+            B, T, C = logits.shape
+            loss = F.cross_entropy(logits.view(B*T , C), targets.view(B*T))
+        return logits,  loss
+
+    def generate(self , idx , max_new_tokens):
+        for _ in range(max_new_tokens): # HELLO- 1st iteration , in second iteration hello friends will become the input
+            idx_cond = idx[:,-block_size :]
+            logits, _= self(idx_cond)
+            logits = logits[:, -1 , :] # raw output of model
+            probs = F.softmax(logits , dim=1) # 0-1
+            next_idx = torch.multinomial(probs , 1) # friends as friends have max prob to become next word
+            idx = torch.cat((idx,next_idx),dim=1) # hello friends
+        return idx   
+
+model = TinyGPT()
+
+optimizer = torch.optim.AdamW(model.parameters() , lr=lr)
+for step in range(epochs):
+    xb , yb = get_batch()
+    logits , loss = model(xb,yb)
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+    if step % 300 == 0:
+        print(f"Step {step} , loss = {loss.item():.4f}")
+
+context = torch.tensor([[word2idx["hello"]]], dtype=torch.long)
+out = model.generate(context , max_new_tokens=15)
+
+print(" ".join(idx2word[int(i)] for i in out[0]))
